@@ -1,147 +1,506 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>password generator</title>
-    <style>
-        .settings-block {
-            margin-bottom: 1em;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="マスターキー、サブキー、パスワード内容テンプレートから決定的にパスワードを生成するクライアントサイド完結型のパスワードジェネレータ">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none';">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b1f24'/%3E%3Cpath d='M16 7a5 5 0 0 0-5 5v3H9a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2v-3a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v3h-6v-3z' fill='%2358a6ff'/%3E%3C/svg%3E">
+  <title>パスワードジェネレータ v1.1.0</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --color-bg: #121417;
+      --color-surface: #1b1f24;
+      --color-surface-alt: #232830;
+      --color-text: #f0f3f6;
+      --color-text-muted: #a8b3c0;
+      --color-border: #3a424d;
+      --color-accent: #1f6feb;
+      --color-accent-hover: #388bfd;
+      --color-accent-text: #ffffff;
+      --color-danger: #f87171;
+      --color-danger-bg: #2e1a1d;
+      --color-danger-border: #7f2d36;
+      --color-success: #4ade80;
+      --color-focus: #79c0ff;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --space-1: 0.25rem;
+      --space-2: 0.5rem;
+      --space-3: 0.75rem;
+      --space-4: 1rem;
+      --space-5: 1.5rem;
+      --radius: 0.375rem;
+      --touch-min: 2.75rem;
+      --max-width: 56rem;
+    }
 
-        .settings-block .settings-block-line {
-            display: block;
-        }
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --color-bg: #f6f8fa;
+        --color-surface: #ffffff;
+        --color-surface-alt: #eef2f6;
+        --color-text: #1f2328;
+        --color-text-muted: #57606a;
+        --color-border: #c8d1da;
+        --color-accent: #0969da;
+        --color-accent-hover: #0550ae;
+        --color-accent-text: #ffffff;
+        --color-danger: #cf222e;
+        --color-danger-bg: #ffebe9;
+        --color-danger-border: #ff8182;
+        --color-success: #116329;
+        --color-focus: #0969da;
+      }
+    }
 
-        .settings-block .settings-block-line .settings-block-line-title {
-            display: inline-block;
-            width: 6em;
-            font-weight: bold;
-        }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
 
-        .settings-block .settings-block-line .settings-block-line-set {
-            width: 20em;
-        }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
 
-        .settings-block .settings-block-line .settings-block-line-count {
-            width: 3em;
-        }
+    .site-header,
+    .main-content,
+    .site-footer {
+      width: 100%;
+      max-width: var(--max-width);
+      margin-inline: auto;
+      padding-inline: var(--space-4);
+    }
 
-        .keyword-block {
-            margin-bottom: 1em;
-            font-weight: bold;
-        }
+    .site-header {
+      padding-block: var(--space-5) var(--space-3);
+      border-bottom: 1px solid var(--color-border);
+    }
 
-        .keyword-block .keyword-block-line-title {
-            display: block;
-        }
+    .site-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-2);
+      margin: 0;
+      font-size: 1.5rem;
+      line-height: 1.25;
+    }
 
-        .version {
-            color: #808080;
-        }
+    .site-version {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--color-text-muted);
+    }
 
-        /* darkmode */
-        @media (prefers-color-scheme: dark) {
-            body {
-                background-color: #121212;
-                color: #E0E0E0;
-            }
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      padding-block: var(--space-5);
+    }
 
-            input {
-                background-color: #2a2a2a;
-                color: white;
-            }
-        }
-    </style>
+    .site-footer {
+      padding-block: var(--space-4) var(--space-5);
+      border-top: 1px solid var(--color-border);
+      color: var(--color-text-muted);
+      font-size: 0.875rem;
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      padding: var(--space-4);
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.125rem;
+      line-height: 1.3;
+    }
+
+    .alert {
+      padding: var(--space-3) var(--space-4);
+      background-color: var(--color-danger-bg);
+      border: 1px solid var(--color-danger-border);
+      border-radius: var(--radius);
+      color: var(--color-danger);
+      font-size: 0.9375rem;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      background-color: var(--color-surface-alt);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+    }
+
+    .card-summary {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .card-summary-text {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
+    }
+
+    .card-summary-actions {
+      display: flex;
+      flex-shrink: 0;
+      gap: var(--space-2);
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .card-body[hidden],
+    .card-summary-actions[hidden] {
+      display: none;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-3);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: stretch;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      min-width: 0;
+      min-height: var(--touch-min);
+      padding: var(--space-2) var(--space-3);
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .input-row .input,
+    .input-row .password-display {
+      flex: 1 1 12rem;
+    }
+
+    .password-display {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      min-height: var(--touch-min);
+      padding: var(--space-2) var(--space-3);
+      background-color: var(--color-surface);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
+      line-height: 1.4;
+      word-break: break-all;
+      user-select: text;
+    }
+
+    .input-mono,
+    .textarea-json {
+      font-family: var(--font-mono);
+      font-size: 0.9375rem;
+    }
+
+    .textarea-json {
+      min-height: 14rem;
+      resize: vertical;
+    }
+
+    .input:disabled,
+    .select:disabled,
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+    }
+
+    .fieldset legend {
+      padding-inline: var(--space-2);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: var(--touch-min);
+      cursor: pointer;
+      font-size: 0.9375rem;
+    }
+
+    .checkbox-label input {
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0;
+      accent-color: var(--color-accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--touch-min);
+      padding: var(--space-2) var(--space-3);
+      background-color: var(--color-surface);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--color-bg);
+    }
+
+    .btn-primary {
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
+      color: var(--color-accent-text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--color-accent-hover);
+      border-color: var(--color-accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--color-danger);
+      border-color: var(--color-danger-border);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-2);
+    }
+
+    .help-text,
+    .status-text {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--color-text-muted);
+      overflow-wrap: anywhere;
+    }
+
+    .status-text:empty {
+      display: none;
+    }
+
+    .status-error {
+      color: var(--color-danger);
+    }
+
+    .status-ok {
+      color: var(--color-success);
+    }
+
+    .empty-message {
+      margin: 0;
+      color: var(--color-text-muted);
+      font-size: 0.9375rem;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 40rem) {
+      .card-grid-subkey {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      }
+
+      .card-grid-template {
+        grid-template-columns: minmax(0, 1fr) 9rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto;
+      }
+    }
+  </style>
 </head>
-
 <body>
-    <div class="">
-        <h1 class="">password generator</h1>
+  <header class="site-header">
+    <h1 class="site-title">パスワードジェネレータ <span class="site-version">v1.1.0</span></h1>
+  </header>
 
-        <div class="">
-            <h2 class=""># characters and counts</h2>
+  <main class="main-content">
+    <div id="env-alert" class="alert" role="alert" hidden></div>
 
-            <div class="settings-block">
-                <span class="settings-block-line">
-                    <label id="number-title" class="settings-block-line-title" for="number-set">- numbers</label>
-                    <input id="number-clear" class="" type="button" value="clear">
-                    <input id="number-default" class="" type="button" value="default">
-                </span>
-                <span class="settings-block-line">
-                    <input id="number-set" class="settings-block-line-set" type="text">
-                    <input id="number-count" class="settings-block-line-count" type="number" value="2" min="0">
-                </span>
-            </div>
-            <div class="settings-block">
-                <span class="settings-block-line">
-                    <label id="lower-title" class="settings-block-line-title" for="lower-set">- lower</label>
-                    <input id="lower-clear" class="" type="button" value="clear">
-                    <input id="lower-default" class="" type="button" value="default">
-                </span>
-                <span class="settings-block-line">
-                    <input id="lower-set" class="settings-block-line-set" type="text">
-                    <input id="lower-count" class="settings-block-line-count" type="number" value="2" min="0">
-                </span>
-            </div>
-            <div class="settings-block">
-                <span class="settings-block-line">
-                    <label id="upper-title" class="settings-block-line-title" for="upper-set">- upper</label>
-                    <input id="upper-clear" class="" type="button" value="clear">
-                    <input id="upper-default" class="" type="button" value="default">
-                </span>
-                <span class="settings-block-line">
-                    <input id="upper-set" class="settings-block-line-set" type="text">
-                    <input id="upper-count" class="settings-block-line-count" type="number" value="2" min="0">
-                </span>
-            </div>
-            <div class="settings-block">
-                <span class="settings-block-line">
-                    <label id="symbol-title" class="settings-block-line-title" for="symbol-set">- symbols</label>
-                    <input id="symbol-clear" class="" type="button" value="clear">
-                    <input id="symbol-default" class="" type="button" value="default">
-                    <input id="symbol-with-space" class="" type="button" value="with spaces">
-                </span>
-                <span class="settings-block-line">
-                    <input id="symbol-set" class="settings-block-line-set" type="text">
-                    <input id="symbol-count" class="settings-block-line-count" type="number" value="2" min="0">
-                </span>
-            </div>
+    <section class="panel" aria-labelledby="heading-master">
+      <h2 id="heading-master" class="panel-title">マスターキー</h2>
+      <div class="field">
+        <label for="master-key" class="field-label">マスターキー</label>
+        <div class="input-row">
+          <input
+            id="master-key"
+            class="input input-mono"
+            type="password"
+            name="master-key"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+          >
+          <button
+            id="toggle-master-key"
+            type="button"
+            class="btn"
+            aria-pressed="false"
+            aria-controls="master-key"
+          >表示</button>
         </div>
+        <p class="help-text">マスターキーはページを開くたびにリセットされ、保存・キャッシュされません。10分間無入力が続くと自動消去されます。</p>
+        <p id="master-key-status" class="status-text" role="status" aria-live="polite"></p>
+      </div>
+    </section>
 
-        <div class="">
-            <h2 class=""># keywords and passwords</h2>
-
-            <div class="keyword-block master-keyword-block">
-                <div class="">
-                    <label class="keyword-block-line-title" for="master-keyword-text">- master keyword</label>
-                    <input id="master-keyword-text" class="" type="password">
-                </div>
-            </div>
-
-            <div class="keyword-block sub-keyword-block">
-                <label class="keyword-block-line-title">- sub-keywords</label>
-                <input id="subkeywords-remove-button" class="" type="button" value="-">
-                <input id="subkeywords-add-button" class="" type="button" value="+">
-
-                <div id="keyword-container" class="">
-                    <div class="keyword-unit">
-                        <input class="source-text" type="text">
-                        <span class="destination-text">****</span>
-                        <input class="copy-button" type="button" value="copy">
-                    </div>
-                </div>
-            </div>
+    <section class="panel" aria-labelledby="heading-subkeys">
+      <div class="panel-header">
+        <h2 id="heading-subkeys" class="panel-title">サブキーと生成パスワード</h2>
+        <div class="panel-actions">
+          <button id="expand-all-subkeys" type="button" class="btn">すべて開く</button>
+          <button id="collapse-all-subkeys" type="button" class="btn">すべて閉じる</button>
+          <button id="add-subkey" type="button" class="btn btn-primary">サブキーを追加</button>
         </div>
+      </div>
+      <div id="subkey-list" class="card-list"></div>
+    </section>
 
-        <p class="version">v0.1.0 (20260702)</p>
-    </div>
+    <section class="panel" aria-labelledby="heading-templates">
+      <div class="panel-header">
+        <h2 id="heading-templates" class="panel-title">パスワード内容テンプレート</h2>
+        <div class="panel-actions">
+          <button id="expand-all-templates" type="button" class="btn">すべて開く</button>
+          <button id="collapse-all-templates" type="button" class="btn">すべて閉じる</button>
+          <button id="add-template" type="button" class="btn btn-primary">テンプレートを追加</button>
+        </div>
+      </div>
+      <div id="template-list" class="card-list"></div>
+    </section>
 
-    <!-- https://github.com/emn178/js-sha256 -->
-    <!-- https://www.npmjs.com/package/js-sha256 -->
-    <script src="./sha256.min.js"></script>
-    <script src="./index.min.js"></script>
+    <section class="panel" aria-labelledby="heading-json">
+      <h2 id="heading-json" class="panel-title">設定 JSON</h2>
+      <div class="field">
+        <label for="config-json" class="field-label">サブキー・テンプレート JSON（編集すると即座に反映されます）</label>
+        <textarea
+          id="config-json"
+          class="textarea textarea-json"
+          rows="12"
+          spellcheck="false"
+          autocomplete="off"
+        ></textarea>
+        <p id="json-status" class="status-text" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>すべてのパスワード生成はブラウザ内（Web Crypto API）で完結します。</p>
+  </footer>
+
+  <script type="module" src="./index.min.js"></script>
 </body>
-
 </html>
