@@ -98,3 +98,10 @@ ES Modules（`<script type="module">`）および Web Crypto API（Secure Contex
 ```powershell
 pwsh -NoProfile -File .\tests\run-tests.ps1
 ```
+
+---
+
+## フォント・ライセンス
+
+- 等幅テキスト表示（パスワード・マスターキー・サブキー・記号・JSON 等）には、`0` と `O` や `1` と `l` の視認性を統一するため **Roboto Mono**（Latin サブセット）をセルフホスト同梱（`fonts/roboto-mono-latin-400.woff2`）して使用しています（外部 CDN 通信なし）。
+- Roboto Mono は **SIL Open Font License 1.1**（`fonts/OFL.txt`）の下で配布されています。
